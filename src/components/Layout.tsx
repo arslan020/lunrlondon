@@ -4,6 +4,7 @@ import Lenis from 'lenis'
 import Header from './Header'
 import Footer from './Footer'
 import WhatsAppTag from './WhatsAppTag'
+import Analytics from './Analytics'
 
 let smoothScroll: Lenis | null = null
 
@@ -110,6 +111,7 @@ function Layout() {
 
   return (
     <div id="top" className="relative flex min-h-screen flex-col overflow-x-clip bg-black">
+      <Analytics />
       <Header />
       <main className="flex-1">
         <Outlet />
