@@ -368,7 +368,7 @@ function Book() {
                           className={`rounded-xl border px-3 py-2.5 text-left ${asap ? 'border-brand-primary bg-brand-primary/10 text-brand-primary' : 'border-white/15 text-white/75'}`}
                         >
                           <span className="block text-sm font-semibold">ASAP</span>
-                          <span className="mt-0.5 block text-xs font-normal opacity-80">At least {formatPrice(asapFloor)}</span>
+                          <span className="mt-0.5 block text-xs font-normal opacity-80">Minimum {formatPrice(asapFloor)}</span>
                         </button>
                         <button
                           type="button"
@@ -548,7 +548,7 @@ function Book() {
             })}
           </ul>
           <p className="mt-3 text-xs leading-relaxed text-white/45">
-            Heathrow to central London uses a {formatPrice(heathrowCentralVClassPay)} V-Class driver amount, then {formatPrice(lunrMinimum)}. ASAP is at least {formatPrice(asapFloor)}. Early arrival adds {formatPrice(earlyArrivalFee)}.
+            Heathrow to central London uses a {formatPrice(heathrowCentralVClassPay)} V-Class driver amount, then {formatPrice(lunrMinimum)}. The ASAP minimum is {formatPrice(asapFloor)}. Early arrival adds {formatPrice(earlyArrivalFee)}.
           </p>
 
           <h3 className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">Popular routes</h3>
