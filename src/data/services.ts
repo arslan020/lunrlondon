@@ -189,7 +189,7 @@ export const services: ServiceData[] = [
         image: '/images/s-class-palace.jpg',
         imageFirst: true,
         paragraphs: [
-          'Airport pickups, airport drop-offs and popular locations use a fixed fare. A journey between any other two addresses uses a dynamic fare from the minutes and miles, plus 30%, and is confirmed before you travel.',
+          'A journey is priced from the minutes and miles, plus £50, and confirmed before you travel. A Heathrow journey to central London uses a £100 driver amount for the V-Class, then adds £50.',
           'Add a return when you need the same car to collect you later. A return doubles the fare. The dynamic rates are:',
         ],
         bullets: [

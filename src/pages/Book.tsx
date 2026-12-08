@@ -5,8 +5,8 @@ import { useContent } from '../content/ContentProvider'
 import {
   airportDropoffFee,
   airportTerms,
-  commissionRate,
   fixedRoutes,
+  lunrMinimum,
   heathrowRoutes,
   formatPrice,
   hourlyTerms,
@@ -288,7 +288,7 @@ function Book() {
                               airportLeg === leg ? 'border border-white/50 bg-white/15 text-white' : 'text-white/55'
                             }`}
                           >
-                            {leg === 'pickup' ? 'Pickup from airport' : `Drop-off to airport (+${formatPrice(airportDropoffFee)})`}
+                            {leg === 'pickup' ? 'Pickup from airport' : 'Drop-off to airport'}
                           </button>
                         ))}
                       </div>
@@ -375,10 +375,10 @@ function Book() {
                   {(tripType !== 'one-way' || routeState === 'loading' || route || routeError) && (
                     <div className="rounded-xl border border-white/15 bg-black/40 p-4">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-primary">
-                        {tripType === 'airport' ? 'Fixed fare' : tripType === 'hourly' ? 'Hourly fare' : 'Fare'}
+                        {tripType === 'hourly' ? 'Hourly fare' : 'Fare'}
                       </p>
-                      {tripType === 'one-way' && (
-                        <p className="mt-2 text-sm text-white/75">A popular route uses its fixed fare. Any other two addresses use the dynamic fare.</p>
+                      {tripType !== 'hourly' && (
+                        <p className="mt-2 text-sm text-white/75">Worked out from the minutes and miles, plus {formatPrice(lunrMinimum)}.</p>
                       )}
                       {tripType !== 'hourly' && routeState === 'loading' && <p className="mt-2 text-sm text-white/70">Checking the route…</p>}
                       {tripType !== 'hourly' && routeState === 'error' && <p className="mt-2 text-sm text-white/70">{routeError}</p>}
@@ -394,12 +394,6 @@ function Book() {
                           {Math.max(hours || minimumHours, minimumHours)} hours at the hourly rate.
                           {route ? ` About ${returning ? Math.round(route.miles * 2 * 10) / 10 : route.miles} miles.` : ''}
                           {returning ? ' The return journey is included in the mileage.' : ''}
-                        </p>
-                      )}
-                      {tripType === 'airport' && routeState !== 'loading' && (
-                        <p className="mt-2 text-sm text-white/75">
-                          {selectedAirport?.name} {airportLeg === 'dropoff' ? `drop-off. Pickup fare plus ${formatPrice(airportDropoffFee)}.` : 'pickup fare.'}
-                          {returning ? ' A return is the pickup fare plus the drop-off fare.' : ''}
                         </p>
                       )}
                       <ul className="mt-3 divide-y divide-white/10">
@@ -422,7 +416,7 @@ function Book() {
                       </ul>
                       <p className="mt-2 text-xs text-white/45">These rates are temporary. The team confirms the fare before you travel.</p>
                       <div className="mt-3">
-                        <TermsNote>{tripType === 'airport' ? airportTerms : tripType === 'hourly' ? hourlyTerms(minimumHours) : oneWayTerms}</TermsNote>
+                        <TermsNote>{tripType === 'hourly' ? hourlyTerms(minimumHours) : oneWayTerms}</TermsNote>
                       </div>
                     </div>
                   )}
@@ -459,7 +453,7 @@ function Book() {
                           <span className="min-w-0 flex-1">
                             <span className="block font-semibold">{vehicleTitle(vehicle)}</span>
                             <span className="block text-xs text-white/50">
-                              {vehicle.seats} · {quote?.kind === 'fixed' ? 'Fixed fare' : quote?.kind === 'dynamic' && meterRates[vehicle.id] ? `${formatPrice(meterRates[vehicle.id]!.perMinute)}/min · ${formatPrice(meterRates[vehicle.id]!.perMile)}/mi + ${Math.round(commissionRate * 100)}%` : vehicle.hourly > 0 ? `${formatPrice(vehicle.hourly)}/hour` : 'Fare on enquiry'}
+                              {vehicle.seats} · {quote?.kind === 'dynamic' && meterRates[vehicle.id] ? `${formatPrice(meterRates[vehicle.id]!.perMinute)}/min · ${formatPrice(meterRates[vehicle.id]!.perMile)}/mi + ${formatPrice(lunrMinimum)}` : quote?.kind === 'fixed' ? 'Fixed fare' : vehicle.hourly > 0 ? `${formatPrice(vehicle.hourly)}/hour` : 'Fare on enquiry'}
                             </span>
                           </span>
                           <span className="shrink-0 font-serif text-xl text-brand-primary sm:text-2xl">{quote?.amount != null ? formatPrice(quote.amount) : 'Quote'}</span>
@@ -508,7 +502,7 @@ function Book() {
         <aside className="min-w-0 rounded-2xl border border-white/20 bg-black/35 p-5 text-white backdrop-blur-md sm:p-6">
           <h2 className="font-serif text-3xl">Price list</h2>
           <p className="mt-2 text-sm leading-relaxed text-neutral-400">
-            Airport pickups, airport drop-offs and the popular routes below are fixed fares. Any other two addresses use a dynamic fare. An E-Class is {formatPrice(meterRates['e-class']!.perMinute)} per minute plus {formatPrice(meterRates['e-class']!.perMile)} per mile. A V-Class is {formatPrice(meterRates['v-class']!.perMinute)} per minute plus {formatPrice(meterRates['v-class']!.perMile)} per mile. A Range Rover is {formatPrice(meterRates['range-rover']!.perMinute)} per minute plus {formatPrice(meterRates['range-rover']!.perMile)} per mile. An S-Class is {formatPrice(meterRates['s-class']!.perMinute)} per minute plus {formatPrice(meterRates['s-class']!.perMile)} per mile. A 5 Series is {formatPrice(meterRates['5-series']!.perMinute)} per minute plus {formatPrice(meterRates['5-series']!.perMile)} per mile. The dynamic fare then adds {Math.round(commissionRate * 100)}%. We accept cryptocurrency.
+            An E-Class is {formatPrice(meterRates['e-class']!.perMinute)} per minute plus {formatPrice(meterRates['e-class']!.perMile)} per mile. A 5 Series is {formatPrice(meterRates['5-series']!.perMinute)} per minute plus {formatPrice(meterRates['5-series']!.perMile)} per mile. A V-Class is {formatPrice(meterRates['v-class']!.perMinute)} per minute plus {formatPrice(meterRates['v-class']!.perMile)} per mile. A Range Rover is {formatPrice(meterRates['range-rover']!.perMinute)} per minute plus {formatPrice(meterRates['range-rover']!.perMile)} per mile. An S-Class is {formatPrice(meterRates['s-class']!.perMinute)} per minute plus {formatPrice(meterRates['s-class']!.perMile)} per mile. Every fare then adds {formatPrice(lunrMinimum)}. We accept cryptocurrency.
           </p>
           <div className="mt-3">
             <TermsNote>{oneWayTerms}</TermsNote>

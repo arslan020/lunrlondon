@@ -84,11 +84,32 @@ export const meterRates: Partial<Record<VehicleId, { perMinute: number; perMile:
   '5-series': { perMinute: 1, perMile: 1.6 },
 }
 
-export const commissionRate = 0.3
+export const lunrMinimum = 50
+
+export const heathrowCentralVClassPay = 100
 
 export type FareKind = 'fixed' | 'dynamic' | 'hourly'
 
-const commissionOn = (driven: number) => Math.round(driven * commissionRate * 100) / 100
+const roundMoney = (amount: number) => Math.round(amount * 100) / 100
+
+const centralLondonPostcode = /\b(?:EC|WC|NW|SE|SW|W|E|N)\d{1,2}[A-Z]?\b/i
+
+function mentionsHeathrow(text: string) {
+  return text.toLowerCase().includes('heathrow') || /\blhr\b/i.test(text)
+}
+
+function isCentralLondon(text: string) {
+  return centralLondonPostcode.test(text) || text.toLowerCase().includes('central london')
+}
+
+export function heathrowToCentral(pickup: string, dropoff: string, airportId = '', tripType?: TripType) {
+  const pickupIsHeathrow = mentionsHeathrow(pickup) || (tripType === 'airport' && airportId === 'lhr' && !mentionsHeathrow(dropoff))
+  const dropoffIsHeathrow = mentionsHeathrow(dropoff) || (tripType === 'airport' && airportId === 'lhr' && mentionsHeathrow(dropoff))
+  if (tripType === 'airport' && airportId === 'lhr') return isCentralLondon(pickup)
+  if (pickupIsHeathrow && isCentralLondon(dropoff)) return true
+  if (dropoffIsHeathrow && isCentralLondon(pickup)) return true
+  return false
+}
 
 export const formatPrice = (amount: number) => {
   const rounded = Math.round(amount * 100) / 100
@@ -98,7 +119,7 @@ export const formatPrice = (amount: number) => {
 export const hourlyTerms = (hours = minimumHours) =>
   `Minimum ${hours} hour booking. ${includedMilesPerHour} miles included per hour. Further miles are charged at the mileage rate.`
 
-export const oneWayTerms = `Airport pickups, airport drop-offs and popular routes use a fixed fare. Any other two addresses use a dynamic fare from the minutes and miles, plus ${Math.round(commissionRate * 100)}%.`
+export const oneWayTerms = `The fare is the minutes multiplied by the per-minute rate, plus the miles multiplied by the per-mile rate, plus ${formatPrice(lunrMinimum)}. A Heathrow journey to central London uses a ${formatPrice(heathrowCentralVClassPay)} driver amount for the V-Class, then adds ${formatPrice(lunrMinimum)}.`
 
 export const airportTerms = `Pickup fare is shown above. Drop-off to the airport is ${formatPrice(airportDropoffFee)} more. A return is the pickup fare plus the drop-off fare.`
 
@@ -260,9 +281,28 @@ export function journeyPrice(options: {
     }
   }
 
+  const meter = meterRates[options.vehicleId]
+  const miles = options.miles
+  const minutes = options.minutes
+  if (meter && miles != null && minutes != null && miles >= 0 && minutes >= 0 && (miles > 0 || minutes > 0)) {
+    const lhrCentral = options.vehicleId === 'v-class' && heathrowToCentral(options.pickup, options.dropoff, options.airportId, options.tripType)
+    const driver = lhrCentral
+      ? heathrowCentralVClassPay
+      : roundMoney(minutes * meter.perMinute + miles * meter.perMile)
+    const oneWay = roundMoney(driver + lunrMinimum)
+    const amount = options.returning ? oneWay * 2 : oneWay
+    return {
+      amount,
+      kind: 'dynamic' as const,
+      summary: lhrCentral
+        ? `Heathrow to central London. V-Class driver amount ${formatPrice(driver)} plus ${formatPrice(lunrMinimum)}${options.returning ? ', including the return' : ''}`
+        : `${minutes} min × ${formatPrice(meter.perMinute)} + ${miles} mi × ${formatPrice(meter.perMile)} = ${formatPrice(driver)}, plus ${formatPrice(lunrMinimum)}${options.returning ? ', including the return' : ''}`,
+    }
+  }
+
   const journeyText = `${options.pickup} ${options.dropoff}`.toLowerCase()
   const selectedAirport = options.tripType === 'airport' ? airportById(options.airportId, airportList) : matchAirport(journeyText, airportList)
-  const fromHeathrow = selectedAirport?.id === 'lhr' || journeyText.includes('heathrow') || journeyText.includes('lhr')
+  const fromHeathrow = selectedAirport?.id === 'lhr' || mentionsHeathrow(journeyText)
   const heathrowHits = fromHeathrow ? heathrowRoutes.filter((route) => route.match.some((name) => journeyText.includes(name))) : []
   const heathrowRoute = heathrowHits.length === 1 ? heathrowHits[0] : null
   const heathrowFare = heathrowRoute?.prices[options.vehicleId]
@@ -295,9 +335,6 @@ export function journeyPrice(options: {
       ? airportById(options.airportId, airportList)
       : matchAirport(`${options.pickup} ${options.dropoff}`, airportList)
 
-  const meter = meterRates[options.vehicleId]
-  const miles = options.miles
-  const minutes = options.minutes
   const airportDropoff = airport ? droppingAtAirport(options, airport) : false
 
   if (airport) {
@@ -319,18 +356,6 @@ export function journeyPrice(options: {
       amount: null,
       kind: 'fixed' as const,
       summary: `${airport.name} in a ${vehicle.shortName} is a fixed fare, confirmed when you enquire.`,
-    }
-  }
-
-  if (meter && miles != null && minutes != null && miles >= 0 && minutes > 0) {
-    const driven = Math.round((minutes * meter.perMinute + miles * meter.perMile) * 100) / 100
-    const added = commissionOn(driven)
-    const oneWay = Math.round((driven + added) * 100) / 100
-    const amount = options.returning ? oneWay * 2 : oneWay
-    return {
-      amount,
-      kind: 'dynamic' as const,
-      summary: `Dynamic fare. ${minutes} min × ${formatPrice(meter.perMinute)} + ${miles} mi × ${formatPrice(meter.perMile)} + ${formatPrice(added)} (${Math.round(commissionRate * 100)}%)${options.returning ? ', including the return' : ''}`,
     }
   }
 
