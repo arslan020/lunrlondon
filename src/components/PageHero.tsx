@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import Button from './Button'
 
 interface PageHeroProps {
@@ -40,14 +40,13 @@ function PageHero({
 
   let renderedHeading: ReactNode = heading
   if (highlight && heading.includes(highlight)) {
-    const [before, after] = heading.split(highlight)
-    renderedHeading = (
-      <>
-        {before}
-        <em className="font-serif italic text-brand-primary">{highlight}</em>
-        {after}
-      </>
-    )
+    const parts = heading.split(highlight)
+    renderedHeading = parts.map((part, index) => (
+      <Fragment key={index}>
+        {part}
+        {index < parts.length - 1 && <em className="font-serif italic text-brand-primary">{highlight}</em>}
+      </Fragment>
+    ))
   }
 
   return (
@@ -94,13 +93,13 @@ function PageHero({
             : `relative z-10 mx-auto w-full max-w-content px-4 pt-32 sm:px-6 ${contentClassName}`
         }
       >
-        <div className="max-w-2xl text-left">
+        <div className="max-w-4xl text-left">
           {eyebrow && (
             <span className="mb-4 block text-[11px] font-semibold uppercase tracking-[0.25em] text-brand-primary">
               {eyebrow}
             </span>
           )}
-          <h1 className="font-serif text-[clamp(2.05rem,1.4rem+2.6vw,3rem)] font-medium leading-[1.1] text-white">
+          <h1 className="max-w-full text-wrap font-serif text-[clamp(2.05rem,1.4rem+2.6vw,3rem)] font-medium leading-[1.15] text-white [text-wrap:wrap]">
             {renderedHeading}
           </h1>
           <p className="mt-5 max-w-xl text-sm leading-relaxed text-neutral-200 sm:text-base">{subtext}</p>
