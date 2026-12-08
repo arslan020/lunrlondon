@@ -5,6 +5,9 @@ import { useContent } from '../content/ContentProvider'
 import {
   airportDropoffFee,
   airportTerms,
+  commissionRate,
+  fixedRoutes,
+  heathrowRoutes,
   formatPrice,
   hourlyTerms,
   includedMilesPerHour,
@@ -371,7 +374,12 @@ function Book() {
 
                   {(tripType !== 'one-way' || routeState === 'loading' || route || routeError) && (
                     <div className="rounded-xl border border-white/15 bg-black/40 p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-primary">Estimated fare</p>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-primary">
+                        {tripType === 'airport' ? 'Fixed fare' : tripType === 'hourly' ? 'Hourly fare' : 'Fare'}
+                      </p>
+                      {tripType === 'one-way' && (
+                        <p className="mt-2 text-sm text-white/75">A popular route uses its fixed fare. Any other two addresses use the dynamic fare.</p>
+                      )}
                       {tripType !== 'hourly' && routeState === 'loading' && <p className="mt-2 text-sm text-white/70">Checking the route…</p>}
                       {tripType !== 'hourly' && routeState === 'error' && <p className="mt-2 text-sm text-white/70">{routeError}</p>}
                       {tripType !== 'hourly' && route && (
@@ -399,7 +407,12 @@ function Book() {
                           const quote = journeyPrice({ ...quoteOptions, vehicleId: vehicle.id }, catalog)
                           return (
                             <li key={vehicle.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                              <span>{vehicleTitle(vehicle)}</span>
+                              <span>
+                                <span className="block">{vehicleTitle(vehicle)}</span>
+                                <span className="block text-[11px] uppercase tracking-[0.14em] text-white/45">
+                                  {quote?.kind === 'dynamic' ? 'Dynamic' : quote?.kind === 'hourly' ? 'Hourly' : 'Fixed'}
+                                </span>
+                              </span>
                               <span className="font-semibold text-brand-primary">
                                 {quote?.amount != null ? formatPrice(quote.amount) : 'Quote'}
                               </span>
@@ -446,7 +459,7 @@ function Book() {
                           <span className="min-w-0 flex-1">
                             <span className="block font-semibold">{vehicleTitle(vehicle)}</span>
                             <span className="block text-xs text-white/50">
-                              {vehicle.seats} · {tripType === 'one-way' && meterRates[vehicle.id] ? `${formatPrice(meterRates[vehicle.id]!.perMinute)}/min · ${formatPrice(meterRates[vehicle.id]!.perMile)}/mi` : vehicle.hourly > 0 ? `${formatPrice(vehicle.hourly)}/hour` : 'Fare on enquiry'}
+                              {vehicle.seats} · {quote?.kind === 'fixed' ? 'Fixed fare' : quote?.kind === 'dynamic' && meterRates[vehicle.id] ? `${formatPrice(meterRates[vehicle.id]!.perMinute)}/min · ${formatPrice(meterRates[vehicle.id]!.perMile)}/mi + ${Math.round(commissionRate * 100)}%` : vehicle.hourly > 0 ? `${formatPrice(vehicle.hourly)}/hour` : 'Fare on enquiry'}
                             </span>
                           </span>
                           <span className="shrink-0 font-serif text-xl text-brand-primary sm:text-2xl">{quote?.amount != null ? formatPrice(quote.amount) : 'Quote'}</span>
@@ -495,10 +508,90 @@ function Book() {
         <aside className="min-w-0 rounded-2xl border border-white/20 bg-black/35 p-5 text-white backdrop-blur-md sm:p-6">
           <h2 className="font-serif text-3xl">Price list</h2>
           <p className="mt-2 text-sm leading-relaxed text-neutral-400">
-            An E-Class one-way journey is {formatPrice(meterRates['e-class']!.perMinute)} per minute plus {formatPrice(meterRates['e-class']!.perMile)} per mile. A V-Class one-way journey is {formatPrice(meterRates['v-class']!.perMinute)} per minute plus {formatPrice(meterRates['v-class']!.perMile)} per mile. A Range Rover one-way journey is {formatPrice(meterRates['range-rover']!.perMinute)} per minute plus {formatPrice(meterRates['range-rover']!.perMile)} per mile. An S-Class one-way journey is {formatPrice(meterRates['s-class']!.perMinute)} per minute plus {formatPrice(meterRates['s-class']!.perMile)} per mile. A 5 Series one-way journey is {formatPrice(meterRates['5-series']!.perMinute)} per minute plus {formatPrice(meterRates['5-series']!.perMile)} per mile. We accept cryptocurrency.
+            Airport pickups, airport drop-offs and the popular routes below are fixed fares. Any other two addresses use a dynamic fare. An E-Class is {formatPrice(meterRates['e-class']!.perMinute)} per minute plus {formatPrice(meterRates['e-class']!.perMile)} per mile. A V-Class is {formatPrice(meterRates['v-class']!.perMinute)} per minute plus {formatPrice(meterRates['v-class']!.perMile)} per mile. A Range Rover is {formatPrice(meterRates['range-rover']!.perMinute)} per minute plus {formatPrice(meterRates['range-rover']!.perMile)} per mile. An S-Class is {formatPrice(meterRates['s-class']!.perMinute)} per minute plus {formatPrice(meterRates['s-class']!.perMile)} per mile. A 5 Series is {formatPrice(meterRates['5-series']!.perMinute)} per minute plus {formatPrice(meterRates['5-series']!.perMile)} per mile. The dynamic fare then adds {Math.round(commissionRate * 100)}%. We accept cryptocurrency.
           </p>
           <div className="mt-3">
             <TermsNote>{oneWayTerms}</TermsNote>
+          </div>
+
+          <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">Popular routes from London</h3>
+          <p className="mt-2 text-sm leading-relaxed text-neutral-400">Fixed one-way fares for the routes booked most often. A return is the fare twice.</p>
+          <ul className="mt-3 space-y-3 lg:hidden">
+            {fixedRoutes.map((route) => (
+              <li key={route.id} className="rounded-xl border border-white/10 px-3 py-3">
+                <p className="font-semibold">{route.name}</p>
+                <dl className="mt-3 space-y-2 text-sm">
+                  {vehicles.map((vehicle) => (
+                    <div key={vehicle.id} className="flex items-baseline justify-between gap-3">
+                      <dt>{vehicle.shortName}</dt>
+                      <dd className="font-semibold text-brand-primary">{fareCell(route.prices[vehicle.id])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 hidden overflow-x-auto lg:block">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-neutral-400">
+                <tr>
+                  <th className="py-2 pr-3 font-medium">Route</th>
+                  {vehicles.map((vehicle) => (
+                    <th key={vehicle.id} className="py-2 pr-3 font-medium">{vehicle.shortName}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {fixedRoutes.map((route) => (
+                  <tr key={route.id} className="border-t border-white/10">
+                    <td className="py-2.5 pr-3">{route.name}</td>
+                    {vehicles.map((vehicle) => (
+                      <td key={vehicle.id} className="py-2.5 pr-3">{fareCell(route.prices[vehicle.id])}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">From Heathrow</h3>
+          <p className="mt-2 text-sm leading-relaxed text-neutral-400">Fixed one-way fares from Heathrow. A return is the fare twice.</p>
+          <ul className="mt-3 space-y-3 lg:hidden">
+            {heathrowRoutes.map((route) => (
+              <li key={route.id} className="rounded-xl border border-white/10 px-3 py-3">
+                <p className="font-semibold">{route.name}</p>
+                <dl className="mt-3 space-y-2 text-sm">
+                  {vehicles.map((vehicle) => (
+                    <div key={vehicle.id} className="flex items-baseline justify-between gap-3">
+                      <dt>{vehicle.shortName}</dt>
+                      <dd className="font-semibold text-brand-primary">{fareCell(route.prices[vehicle.id])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 hidden overflow-x-auto lg:block">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-neutral-400">
+                <tr>
+                  <th className="py-2 pr-3 font-medium">Route</th>
+                  {vehicles.map((vehicle) => (
+                    <th key={vehicle.id} className="py-2 pr-3 font-medium">{vehicle.shortName}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {heathrowRoutes.map((route) => (
+                  <tr key={route.id} className="border-t border-white/10">
+                    <td className="py-2.5 pr-3">{route.name}</td>
+                    {vehicles.map((vehicle) => (
+                      <td key={vehicle.id} className="py-2.5 pr-3">{fareCell(route.prices[vehicle.id])}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
 
           <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">Per hour</h3>

@@ -143,7 +143,7 @@ export const services: ServiceData[] = [
         paragraphs: [
           'Whether travelling across London, between cities or to a destination further afield, our one-way transfer service is designed to make every journey effortless.',
           'We place emphasis on preparation, punctuality and a smooth, comfortable experience from collection to arrival. No unnecessary complications. No compromise in standards. Just a professional chauffeur service focused on getting you where you need to be.',
-          'If either end is London City, Heathrow, Gatwick, Luton, Stansted, or Farnborough, the fixed airport fare applies. Every other route is priced from the hourly rate and confirmed against the exact journey.',
+          'Airport pickups, airport drop-offs and popular locations use a fixed fare. A journey between any other two addresses uses a dynamic fare from the minutes and miles.',
         ],
       },
       {
@@ -189,14 +189,15 @@ export const services: ServiceData[] = [
         image: '/images/s-class-palace.jpg',
         imageFirst: true,
         paragraphs: [
-          'Airport journeys use the fixed fare for that airport and vehicle. Any other one-way route is priced from the minutes and miles, and confirmed before you travel.',
-          'Add a return when you need the same car to collect you later. A return doubles the fare. The from rates are:',
+          'Airport pickups, airport drop-offs and popular locations use a fixed fare. A journey between any other two addresses uses a dynamic fare from the minutes and miles, plus 30%, and is confirmed before you travel.',
+          'Add a return when you need the same car to collect you later. A return doubles the fare. The dynamic rates are:',
         ],
         bullets: [
-          'Mercedes-Benz E-Class, from £50 per hour',
-          'Mercedes-Benz S-Class, from £75 per hour',
-          'Mercedes-Benz V-Class, from £70 per hour',
-          'Range Rover, from £100 per hour',
+          'Mercedes-Benz E-Class, £1 per minute plus £1.60 per mile',
+          'BMW 5 Series, £1 per minute plus £1.60 per mile',
+          'Mercedes-Benz V-Class, £1.40 per minute plus £2.20 per mile',
+          'Mercedes-Benz S-Class, £1.50 per minute plus £2.40 per mile',
+          'Range Rover, £1.75 per minute plus £2.50 per mile',
         ],
         buttonLabel: 'Book a One Way Transfer',
         buttonTo: '/book',

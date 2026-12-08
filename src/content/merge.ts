@@ -12,6 +12,17 @@ function hasId(item: unknown): item is { id: string } {
 export function mergeContent(overlay: unknown): SiteContent {
   const merged = !isPlainObject(overlay) ? structuredClone(DEFAULT_CONTENT) : structuredClone(deepMerge(DEFAULT_CONTENT, overlay))
   if (!merged.minimumHours || merged.minimumHours < 4) merged.minimumHours = 4
+  const heathrow = merged.airports?.find((airport) => airport.id === 'lhr')
+  if (heathrow) {
+    heathrow.prices = {
+      ...heathrow.prices,
+      'e-class': 120,
+      '5-series': 120,
+      'v-class': 150,
+      'range-rover': 168,
+      's-class': 155,
+    }
+  }
   return merged
 }
 
