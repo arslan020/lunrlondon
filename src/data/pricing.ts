@@ -88,6 +88,10 @@ export const lunrMinimum = 50
 
 export const heathrowCentralVClassPay = 100
 
+export const earlyArrivalFee = 15
+
+export const asapFloor = 55
+
 export type FareKind = 'fixed' | 'dynamic' | 'hourly'
 
 const roundMoney = (amount: number) => Math.round(amount * 100) / 100
@@ -119,7 +123,7 @@ export const formatPrice = (amount: number) => {
 export const hourlyTerms = (hours = minimumHours) =>
   `Minimum ${hours} hour booking. ${includedMilesPerHour} miles included per hour. Further miles are charged at the mileage rate.`
 
-export const oneWayTerms = `The fare is the minutes multiplied by the per-minute rate, plus the miles multiplied by the per-mile rate, plus ${formatPrice(lunrMinimum)}. A Heathrow journey to central London uses a ${formatPrice(heathrowCentralVClassPay)} driver amount for the V-Class, then adds ${formatPrice(lunrMinimum)}.`
+export const oneWayTerms = `The fare is the minutes multiplied by the per-minute rate, plus the miles multiplied by the per-mile rate, plus ${formatPrice(lunrMinimum)}. A Heathrow journey to central London uses a ${formatPrice(heathrowCentralVClassPay)} driver amount for the V-Class, then adds ${formatPrice(lunrMinimum)}. An ASAP booking is at least ${formatPrice(asapFloor)}. Early arrival adds ${formatPrice(earlyArrivalFee)}.`
 
 export const airportTerms = `Pickup fare is shown above. Drop-off to the airport is ${formatPrice(airportDropoffFee)} more. A return is the pickup fare plus the drop-off fare.`
 
@@ -252,6 +256,8 @@ export function journeyPrice(options: {
   chargedHours?: number
   miles?: number
   minutes?: number
+  asap?: boolean
+  earlyArrival?: boolean
 }, catalog: PriceCatalog = {}) {
   const vehicleList = catalog.vehicles ?? vehicles
   const airportList = catalog.airports ?? airports
@@ -289,14 +295,19 @@ export function journeyPrice(options: {
     const driver = lhrCentral
       ? heathrowCentralVClassPay
       : roundMoney(minutes * meter.perMinute + miles * meter.perMile)
-    const oneWay = roundMoney(driver + lunrMinimum)
+    const withMinimum = roundMoney(driver + lunrMinimum)
+    const floored = options.asap ? Math.max(withMinimum, asapFloor) : withMinimum
+    const oneWay = roundMoney(floored + (options.earlyArrival ? earlyArrivalFee : 0))
     const amount = options.returning ? oneWay * 2 : oneWay
+    const extras = [
+      options.asap && floored > withMinimum ? `ASAP fare raised to ${formatPrice(asapFloor)}` : '',
+      options.earlyArrival ? `plus ${formatPrice(earlyArrivalFee)} early arrival` : '',
+      options.returning ? 'including the return' : '',
+    ].filter(Boolean)
     return {
       amount,
       kind: 'dynamic' as const,
-      summary: lhrCentral
-        ? `Heathrow to central London. V-Class driver amount ${formatPrice(driver)} plus ${formatPrice(lunrMinimum)}${options.returning ? ', including the return' : ''}`
-        : `${minutes} min × ${formatPrice(meter.perMinute)} + ${miles} mi × ${formatPrice(meter.perMile)} = ${formatPrice(driver)}, plus ${formatPrice(lunrMinimum)}${options.returning ? ', including the return' : ''}`,
+      summary: `${lhrCentral ? `Heathrow to central London. V-Class driver amount ${formatPrice(driver)}` : `${minutes} min × ${formatPrice(meter.perMinute)} + ${miles} mi × ${formatPrice(meter.perMile)} = ${formatPrice(driver)}`}, plus ${formatPrice(lunrMinimum)}${extras.length ? `, ${extras.join(', ')}` : ''}`,
     }
   }
 

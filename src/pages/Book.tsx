@@ -5,6 +5,8 @@ import { useContent } from '../content/ContentProvider'
 import {
   airportDropoffFee,
   airportTerms,
+  asapFloor,
+  earlyArrivalFee,
   fixedRoutes,
   lunrMinimum,
   heathrowRoutes,
@@ -53,6 +55,8 @@ function Book() {
     setHours((current) => (current < minimumHours ? minimumHours : current))
   }, [minimumHours])
   const [returning, setReturning] = useState(false)
+  const [asap, setAsap] = useState(false)
+  const [earlyArrival, setEarlyArrival] = useState(false)
   const [vehicleId, setVehicleId] = useState<VehicleId>('v-class')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -73,6 +77,8 @@ function Book() {
     pickup,
     dropoff,
     returning,
+    asap: tripType !== 'hourly' && asap,
+    earlyArrival: tripType !== 'hourly' && earlyArrival,
     airportLeg: tripType === 'airport' ? airportLeg : undefined,
     chargedHours,
     miles: route?.miles,
@@ -81,7 +87,7 @@ function Book() {
 
   const selectedQuote = useMemo(
     () => journeyPrice({ ...quoteOptions, vehicleId }, catalog),
-    [tripType, hours, airportId, airportLeg, pickup, dropoff, returning, vehicleId, chargedHours, route?.miles, route?.minutes, vehicles, airports, minimumHours],
+    [tripType, hours, airportId, airportLeg, pickup, dropoff, returning, asap, earlyArrival, vehicleId, chargedHours, route?.miles, route?.minutes, vehicles, airports, minimumHours],
   )
 
   useEffect(() => {
@@ -198,6 +204,8 @@ function Book() {
         quote: selectedQuote?.amount != null ? formatPrice(selectedQuote.amount) : '',
         summary: [
           route && tripType !== 'hourly' ? `${route.miles} miles, about ${route.minutes} minutes${tripType === 'one-way' && !meterRates[vehicleId] ? `, charged as ${route.billedHours} hours` : ''}` : '',
+          asap && tripType !== 'hourly' ? 'ASAP booking' : '',
+          earlyArrival && tripType !== 'hourly' ? 'Early arrival requested' : '',
           selectedQuote?.summary ?? '',
         ]
           .filter(Boolean)
@@ -349,14 +357,36 @@ function Book() {
                     </label>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={() => setReturning((value) => !value)}
-                    className={`ml-auto flex items-center gap-2 text-sm font-semibold ${returning ? 'text-brand-primary' : ''}`}
-                  >
-                    <span className="text-lg leading-none">+</span>
-                    {returning ? 'Return booking added' : 'Add Return Booking'}
-                  </button>
+                  <div className="ml-auto flex flex-col items-end gap-2">
+                    {tripType !== 'hourly' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setAsap((value) => !value)}
+                          className={`flex items-center gap-2 text-sm font-semibold ${asap ? 'text-brand-primary' : ''}`}
+                        >
+                          <span className="text-lg leading-none">+</span>
+                          {asap ? `ASAP booking added, at least ${formatPrice(asapFloor)}` : `ASAP booking, at least ${formatPrice(asapFloor)}`}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEarlyArrival((value) => !value)}
+                          className={`flex items-center gap-2 text-sm font-semibold ${earlyArrival ? 'text-brand-primary' : ''}`}
+                        >
+                          <span className="text-lg leading-none">+</span>
+                          {earlyArrival ? `Early arrival added (+${formatPrice(earlyArrivalFee)})` : `Early arrival (+${formatPrice(earlyArrivalFee)})`}
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setReturning((value) => !value)}
+                      className={`flex items-center gap-2 text-sm font-semibold ${returning ? 'text-brand-primary' : ''}`}
+                    >
+                      <span className="text-lg leading-none">+</span>
+                      {returning ? 'Return booking added' : 'Add Return Booking'}
+                    </button>
+                  </div>
 
                   {returning && (
                     <AddressField
