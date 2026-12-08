@@ -4,7 +4,6 @@ import TermsNote from '../components/TermsNote'
 import { useContent } from '../content/ContentProvider'
 import {
   airportDropoffFee,
-  airportTerms,
   asapFloor,
   earlyArrivalFee,
   fixedRoutes,
@@ -13,9 +12,9 @@ import {
   formatPrice,
   hourlyTerms,
   includedMilesPerHour,
+  heathrowCentralVClassPay,
   journeyPrice,
   meterRates,
-  oneWayTerms,
   vehicleTitle,
   type AirportLeg,
   type TripType,
@@ -70,12 +69,15 @@ function Book() {
 
   const selectedAirport = airports.find((airport) => airport.id === airportId)
   const chargedHours = tripType === 'one-way' && route ? route.billedHours : undefined
+  const airportName = selectedAirport ? `${selectedAirport.name} Airport` : ''
+  const quotePickup = tripType === 'airport' && airportLeg === 'pickup' ? airportName : pickup
+  const quoteDropoff = tripType === 'airport' ? (airportLeg === 'pickup' ? pickup : airportName) : dropoff
   const quoteOptions = {
     tripType,
     hours,
     airportId,
-    pickup,
-    dropoff,
+    pickup: quotePickup,
+    dropoff: quoteDropoff,
     returning,
     asap: tripType !== 'hourly' && asap,
     earlyArrival: tripType !== 'hourly' && earlyArrival,
@@ -357,34 +359,34 @@ function Book() {
                     </label>
                   )}
 
-                  <div className="ml-auto flex flex-col items-end gap-2">
+                  <div className={`grid gap-2 ${tripType === 'hourly' ? 'grid-cols-1' : 'sm:grid-cols-3'}`}>
                     {tripType !== 'hourly' && (
                       <>
                         <button
                           type="button"
                           onClick={() => setAsap((value) => !value)}
-                          className={`flex items-center gap-2 text-sm font-semibold ${asap ? 'text-brand-primary' : ''}`}
+                          className={`rounded-xl border px-3 py-2.5 text-left ${asap ? 'border-brand-primary bg-brand-primary/10 text-brand-primary' : 'border-white/15 text-white/75'}`}
                         >
-                          <span className="text-lg leading-none">+</span>
-                          {asap ? `ASAP booking added, at least ${formatPrice(asapFloor)}` : `ASAP booking, at least ${formatPrice(asapFloor)}`}
+                          <span className="block text-sm font-semibold">ASAP</span>
+                          <span className="mt-0.5 block text-xs font-normal opacity-80">At least {formatPrice(asapFloor)}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setEarlyArrival((value) => !value)}
-                          className={`flex items-center gap-2 text-sm font-semibold ${earlyArrival ? 'text-brand-primary' : ''}`}
+                          className={`rounded-xl border px-3 py-2.5 text-left ${earlyArrival ? 'border-brand-primary bg-brand-primary/10 text-brand-primary' : 'border-white/15 text-white/75'}`}
                         >
-                          <span className="text-lg leading-none">+</span>
-                          {earlyArrival ? `Early arrival added (+${formatPrice(earlyArrivalFee)})` : `Early arrival (+${formatPrice(earlyArrivalFee)})`}
+                          <span className="block text-sm font-semibold">Early arrival</span>
+                          <span className="mt-0.5 block text-xs font-normal opacity-80">Add {formatPrice(earlyArrivalFee)}</span>
                         </button>
                       </>
                     )}
                     <button
                       type="button"
                       onClick={() => setReturning((value) => !value)}
-                      className={`flex items-center gap-2 text-sm font-semibold ${returning ? 'text-brand-primary' : ''}`}
+                      className={`rounded-xl border px-3 py-2.5 text-left ${returning ? 'border-brand-primary bg-brand-primary/10 text-brand-primary' : 'border-white/15 text-white/75'}`}
                     >
-                      <span className="text-lg leading-none">+</span>
-                      {returning ? 'Return booking added' : 'Add Return Booking'}
+                      <span className="block text-sm font-semibold">Return</span>
+                      <span className="mt-0.5 block text-xs font-normal opacity-80">{returning ? 'Added' : 'Same journey back'}</span>
                     </button>
                   </div>
 
@@ -444,10 +446,12 @@ function Book() {
                           )
                         })}
                       </ul>
-                      <p className="mt-2 text-xs text-white/45">These rates are temporary. The team confirms the fare before you travel.</p>
-                      <div className="mt-3">
-                        <TermsNote>{tripType === 'hourly' ? hourlyTerms(minimumHours) : oneWayTerms}</TermsNote>
-                      </div>
+                      <p className="mt-2 text-xs text-white/45">The team confirms the fare before you travel.</p>
+                      {tripType === 'hourly' && (
+                        <div className="mt-3">
+                          <TermsNote>{hourlyTerms(minimumHours)}</TermsNote>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -531,166 +535,92 @@ function Book() {
 
         <aside className="min-w-0 rounded-2xl border border-white/20 bg-black/35 p-5 text-white backdrop-blur-md sm:p-6">
           <h2 className="font-serif text-3xl">Price list</h2>
-          <p className="mt-2 text-sm leading-relaxed text-neutral-400">
-            An E-Class is {formatPrice(meterRates['e-class']!.perMinute)} per minute plus {formatPrice(meterRates['e-class']!.perMile)} per mile. A 5 Series is {formatPrice(meterRates['5-series']!.perMinute)} per minute plus {formatPrice(meterRates['5-series']!.perMile)} per mile. A V-Class is {formatPrice(meterRates['v-class']!.perMinute)} per minute plus {formatPrice(meterRates['v-class']!.perMile)} per mile. A Range Rover is {formatPrice(meterRates['range-rover']!.perMinute)} per minute plus {formatPrice(meterRates['range-rover']!.perMile)} per mile. An S-Class is {formatPrice(meterRates['s-class']!.perMinute)} per minute plus {formatPrice(meterRates['s-class']!.perMile)} per mile. Every fare then adds {formatPrice(lunrMinimum)}. We accept cryptocurrency.
+          <p className="mt-2 text-sm leading-relaxed text-white/60">Each journey is priced from the time and distance, then {formatPrice(lunrMinimum)} is added.</p>
+          <ul className="mt-4 divide-y divide-white/10">
+            {vehicles.map((vehicle) => {
+              const rate = meterRates[vehicle.id]
+              return (
+                <li key={vehicle.id} className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
+                  <span>{vehicle.shortName}</span>
+                  <span className="shrink-0 font-medium text-brand-primary">{rate ? `${formatPrice(rate.perMinute)} / min · ${formatPrice(rate.perMile)} / mi` : '—'}</span>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="mt-3 text-xs leading-relaxed text-white/45">
+            Heathrow to central London uses a {formatPrice(heathrowCentralVClassPay)} V-Class driver amount, then {formatPrice(lunrMinimum)}. ASAP is at least {formatPrice(asapFloor)}. Early arrival adds {formatPrice(earlyArrivalFee)}.
           </p>
-          <div className="mt-3">
-            <TermsNote>{oneWayTerms}</TermsNote>
-          </div>
 
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">Popular routes from London</h3>
-          <p className="mt-2 text-sm leading-relaxed text-neutral-400">Fixed one-way fares for the routes booked most often. A return is the fare twice.</p>
-          <ul className="mt-3 space-y-3 lg:hidden">
+          <h3 className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">Popular routes</h3>
+          <p className="mt-2 text-xs leading-relaxed text-white/45">Fixed one-way fares from London. A return is double.</p>
+          <ul className="mt-2 divide-y divide-white/10">
             {fixedRoutes.map((route) => (
-              <li key={route.id} className="rounded-xl border border-white/10 px-3 py-3">
-                <p className="font-semibold">{route.name}</p>
-                <dl className="mt-3 space-y-2 text-sm">
+              <li key={route.id} className="py-3">
+                <p className="text-sm font-medium">{route.name}</p>
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                   {vehicles.map((vehicle) => (
-                    <div key={vehicle.id} className="flex items-baseline justify-between gap-3">
-                      <dt>{vehicle.shortName}</dt>
-                      <dd className="font-semibold text-brand-primary">{fareCell(route.prices[vehicle.id])}</dd>
+                    <div key={vehicle.id} className="flex items-baseline justify-between gap-2">
+                      <dt className="text-white/50">{vehicle.shortName}</dt>
+                      <dd className="font-medium text-brand-primary">{fareCell(route.prices[vehicle.id])}</dd>
                     </div>
                   ))}
                 </dl>
               </li>
             ))}
           </ul>
-          <div className="mt-3 hidden overflow-x-auto lg:block">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-neutral-400">
-                <tr>
-                  <th className="py-2 pr-3 font-medium">Route</th>
-                  {vehicles.map((vehicle) => (
-                    <th key={vehicle.id} className="py-2 pr-3 font-medium">{vehicle.shortName}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {fixedRoutes.map((route) => (
-                  <tr key={route.id} className="border-t border-white/10">
-                    <td className="py-2.5 pr-3">{route.name}</td>
-                    {vehicles.map((vehicle) => (
-                      <td key={vehicle.id} className="py-2.5 pr-3">{fareCell(route.prices[vehicle.id])}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
 
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">From Heathrow</h3>
-          <p className="mt-2 text-sm leading-relaxed text-neutral-400">Fixed one-way fares from Heathrow. A return is the fare twice.</p>
-          <ul className="mt-3 space-y-3 lg:hidden">
+          <h3 className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">From Heathrow</h3>
+          <p className="mt-2 text-xs leading-relaxed text-white/45">Fixed one-way fares. A return is double.</p>
+          <ul className="mt-2 divide-y divide-white/10">
             {heathrowRoutes.map((route) => (
-              <li key={route.id} className="rounded-xl border border-white/10 px-3 py-3">
-                <p className="font-semibold">{route.name}</p>
-                <dl className="mt-3 space-y-2 text-sm">
+              <li key={route.id} className="py-3">
+                <p className="text-sm font-medium">{route.name}</p>
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                   {vehicles.map((vehicle) => (
-                    <div key={vehicle.id} className="flex items-baseline justify-between gap-3">
-                      <dt>{vehicle.shortName}</dt>
-                      <dd className="font-semibold text-brand-primary">{fareCell(route.prices[vehicle.id])}</dd>
+                    <div key={vehicle.id} className="flex items-baseline justify-between gap-2">
+                      <dt className="text-white/50">{vehicle.shortName}</dt>
+                      <dd className="font-medium text-brand-primary">{fareCell(route.prices[vehicle.id])}</dd>
                     </div>
                   ))}
                 </dl>
               </li>
             ))}
           </ul>
-          <div className="mt-3 hidden overflow-x-auto lg:block">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-neutral-400">
-                <tr>
-                  <th className="py-2 pr-3 font-medium">Route</th>
-                  {vehicles.map((vehicle) => (
-                    <th key={vehicle.id} className="py-2 pr-3 font-medium">{vehicle.shortName}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {heathrowRoutes.map((route) => (
-                  <tr key={route.id} className="border-t border-white/10">
-                    <td className="py-2.5 pr-3">{route.name}</td>
-                    {vehicles.map((vehicle) => (
-                      <td key={vehicle.id} className="py-2.5 pr-3">{fareCell(route.prices[vehicle.id])}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
 
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">Per hour</h3>
-          <ul className="mt-3 divide-y divide-white/10">
+          <h3 className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">Hourly</h3>
+          <ul className="mt-2 divide-y divide-white/10">
             {vehicles.map((vehicle) => (
-              <li key={vehicle.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                <span>{vehicleTitle(vehicle)}</span>
-                <span className="font-semibold text-brand-primary">{vehicle.hourly > 0 ? `${formatPrice(vehicle.hourly)} / hour` : 'On enquiry'}</span>
+              <li key={vehicle.id} className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
+                <span>{vehicle.shortName}</span>
+                <span className="font-medium text-brand-primary">{vehicle.hourly > 0 ? `${formatPrice(vehicle.hourly)} / hour` : 'On enquiry'}</span>
               </li>
             ))}
           </ul>
-          <div className="mt-3">
-            <TermsNote>{hourlyTerms(minimumHours)}</TermsNote>
-          </div>
+          <p className="mt-2 text-xs leading-relaxed text-white/45">{hourlyTerms(minimumHours)}</p>
 
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">Airports</h3>
-          <ul className="mt-3 space-y-3 lg:hidden">
+          <h3 className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">Airports</h3>
+          <p className="mt-2 text-xs leading-relaxed text-white/45">Pickup, then drop-off. A return is both fares together.</p>
+          <ul className="mt-2 divide-y divide-white/10">
             {airports.map((airport) => (
-              <li key={airport.id} className="rounded-xl border border-white/10 px-3 py-3">
-                <p className="font-semibold">{airport.name}</p>
-                <dl className="mt-3 space-y-3 text-sm">
+              <li key={airport.id} className="py-3">
+                <p className="text-sm font-medium">{airport.name}</p>
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                   {vehicles.map((vehicle) => {
                     const pickupFare = airport.prices[vehicle.id]
                     return (
-                      <div key={vehicle.id} className="border-t border-white/10 pt-3 first:border-t-0 first:pt-0">
-                        <dt className="font-medium">{vehicleTitle(vehicle)}</dt>
-                        <dd className="mt-1 flex items-baseline justify-between gap-3">
-                          <span className="text-neutral-400">Pickup</span>
-                          <span className="font-semibold text-brand-primary">{fareCell(pickupFare)}</span>
-                        </dd>
-                        <dd className="mt-0.5 flex items-baseline justify-between gap-3">
-                          <span className="text-neutral-400">Drop-off</span>
-                          <span className="font-semibold text-brand-primary">{pickupFare == null ? '—' : formatPrice(pickupFare + airportDropoffFee)}</span>
+                      <div key={vehicle.id} className="flex items-baseline justify-between gap-2">
+                        <dt className="text-white/50">{vehicle.shortName}</dt>
+                        <dd className="text-right font-medium text-brand-primary">
+                          {pickupFare == null ? '—' : `${formatPrice(pickupFare)} · ${formatPrice(pickupFare + airportDropoffFee)}`}
                         </dd>
                       </div>
                     )
-                    })}
+                  })}
                 </dl>
-                <div className="mt-3 border-t border-white/10 pt-3">
-                  <TermsNote>{airportTerms}</TermsNote>
-                </div>
               </li>
             ))}
           </ul>
-          <div className="mt-3 hidden overflow-x-auto lg:block">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-neutral-400">
-                <tr>
-                  <th className="py-2 pr-3 font-medium">Airport</th>
-                  {vehicles.map((vehicle) => (
-                    <th key={vehicle.id} className="py-2 pr-3 font-medium">{vehicle.shortName}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {airports.map((airport) => (
-                  <tr key={airport.id} className="border-t border-white/10 align-top">
-                    <td className="py-2.5 pr-3">{airport.name}</td>
-                    {vehicles.map((vehicle) => {
-                      const pickupFare = airport.prices[vehicle.id]
-                      return (
-                        <td key={vehicle.id} className="py-2.5 pr-3">
-                          <span className="block">Pickup {fareCell(pickupFare)}</span>
-                          <span className="block text-neutral-400">Drop-off {pickupFare == null ? '—' : formatPrice(pickupFare + airportDropoffFee)}</span>
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="mt-3">
-              <TermsNote>{airportTerms}</TermsNote>
-            </div>
-          </div>
+          <p className="mt-3 text-xs text-white/45">We accept cryptocurrency.</p>
         </aside>
       </div>
     </section>

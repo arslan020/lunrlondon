@@ -90,13 +90,29 @@ export const heathrowCentralVClassPay = 100
 
 export const earlyArrivalFee = 15
 
+// Default ASAP floor. Can be overridden per quote with the `asapFloor` option (0 = no floor).
 export const asapFloor = 55
 
 export type FareKind = 'fixed' | 'dynamic' | 'hourly'
 
 const roundMoney = (amount: number) => Math.round(amount * 100) / 100
 
-const centralLondonPostcode = /\b(?:EC|WC|NW|SE|SW|W|E|N)\d{1,2}[A-Z]?\b/i
+// Postcode districts treated as "central London" for the Heathrow V-Class rule.
+// Edit this list to add or remove districts (e.g. add 'W2' or 'SW3').
+// A district matches with an optional trailing letter (W1K, SW1A, EC2M) but never
+// matches a longer number, so 'E1' does not match E18 and 'W1' does not match W12.
+export const centralLondonDistricts = [
+  'EC1', 'EC2', 'EC3', 'EC4',
+  'WC1', 'WC2',
+  'W1',
+  'SW1',
+  'SE1',
+  'NW1',
+  'N1',
+  'E1',
+]
+
+const centralLondonPostcode = new RegExp(`\\b(?:${centralLondonDistricts.join('|')})[A-Z]?\\b`, 'i')
 
 function mentionsHeathrow(text: string) {
   return text.toLowerCase().includes('heathrow') || /\blhr\b/i.test(text)
@@ -106,12 +122,21 @@ function isCentralLondon(text: string) {
   return centralLondonPostcode.test(text) || text.toLowerCase().includes('central london')
 }
 
-export function heathrowToCentral(pickup: string, dropoff: string, airportId = '', tripType?: TripType) {
-  const pickupIsHeathrow = mentionsHeathrow(pickup) || (tripType === 'airport' && airportId === 'lhr' && !mentionsHeathrow(dropoff))
-  const dropoffIsHeathrow = mentionsHeathrow(dropoff) || (tripType === 'airport' && airportId === 'lhr' && mentionsHeathrow(dropoff))
-  if (tripType === 'airport' && airportId === 'lhr') return isCentralLondon(pickup)
-  if (pickupIsHeathrow && isCentralLondon(dropoff)) return true
-  if (dropoffIsHeathrow && isCentralLondon(pickup)) return true
+export function heathrowToCentral(
+  pickup: string,
+  dropoff: string,
+  airportId = '',
+  tripType?: TripType,
+  airportLeg?: AirportLeg,
+) {
+  // Airport trips: the airport side is implied by the selected airport and leg.
+  // Pickup leg = from Heathrow, so the other end is the dropoff.
+  // Drop-off leg = to Heathrow, so the other end is the pickup.
+  if (tripType === 'airport' && airportId === 'lhr') {
+    return airportLeg === 'dropoff' ? isCentralLondon(pickup) : isCentralLondon(dropoff)
+  }
+  if (mentionsHeathrow(pickup) && isCentralLondon(dropoff)) return true
+  if (mentionsHeathrow(dropoff) && isCentralLondon(pickup)) return true
   return false
 }
 
@@ -123,7 +148,7 @@ export const formatPrice = (amount: number) => {
 export const hourlyTerms = (hours = minimumHours) =>
   `Minimum ${hours} hour booking. ${includedMilesPerHour} miles included per hour. Further miles are charged at the mileage rate.`
 
-export const oneWayTerms = `The fare is the minutes multiplied by the per-minute rate, plus the miles multiplied by the per-mile rate, plus ${formatPrice(lunrMinimum)}. A Heathrow journey to central London uses a ${formatPrice(heathrowCentralVClassPay)} driver amount for the V-Class, then adds ${formatPrice(lunrMinimum)}. An ASAP booking is at least ${formatPrice(asapFloor)}. Early arrival adds ${formatPrice(earlyArrivalFee)}.`
+export const oneWayTerms = `The fare is the minutes multiplied by the per-minute rate, plus the miles multiplied by the per-mile rate, plus ${formatPrice(lunrMinimum)}. A Heathrow journey to central London uses a ${formatPrice(heathrowCentralVClassPay)} driver amount for the V-Class, then adds ${formatPrice(lunrMinimum)}. An ASAP booking has a minimum fare, ${formatPrice(asapFloor)} by default. Early arrival adds ${formatPrice(earlyArrivalFee)}.`
 
 export const airportTerms = `Pickup fare is shown above. Drop-off to the airport is ${formatPrice(airportDropoffFee)} more. A return is the pickup fare plus the drop-off fare.`
 
@@ -236,6 +261,9 @@ export function matchAirport(text: string, list: AirportFare[] = airports) {
   )
 }
 
+const isValidAmount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0
+
 function droppingAtAirport(
   options: { tripType: TripType; pickup: string; dropoff: string; airportLeg?: AirportLeg },
   airport: AirportFare,
@@ -258,6 +286,12 @@ export function journeyPrice(options: {
   minutes?: number
   asap?: boolean
   earlyArrival?: boolean
+  /** Replaces the estimated driver amount for this quote (Excel "Driver override"). */
+  driverOverride?: number
+  /** Extra costs LUNR covers, added before the LUNR minimum (Excel "Costs LUNR covers"). */
+  extraCosts?: number
+  /** ASAP fare floor for this quote. Defaults to the exported asapFloor. 0 means no floor. */
+  asapFloor?: number
 }, catalog: PriceCatalog = {}) {
   const vehicleList = catalog.vehicles ?? vehicles
   const airportList = catalog.airports ?? airports
@@ -291,23 +325,43 @@ export function journeyPrice(options: {
   const miles = options.miles
   const minutes = options.minutes
   if (meter && miles != null && minutes != null && miles >= 0 && minutes >= 0 && (miles > 0 || minutes > 0)) {
-    const lhrCentral = options.vehicleId === 'v-class' && heathrowToCentral(options.pickup, options.dropoff, options.airportId, options.tripType)
-    const driver = lhrCentral
-      ? heathrowCentralVClassPay
-      : roundMoney(minutes * meter.perMinute + miles * meter.perMile)
-    const withMinimum = roundMoney(driver + lunrMinimum)
-    const floored = options.asap ? Math.max(withMinimum, asapFloor) : withMinimum
+    const hasOverride = isValidAmount(options.driverOverride)
+    const lhrCentral =
+      options.vehicleId === 'v-class' &&
+      heathrowToCentral(options.pickup, options.dropoff, options.airportId, options.tripType, options.airportLeg)
+
+    // Driver amount priority: manual override > Heathrow-central V-Class amount > minutes/miles estimate.
+    const driver = hasOverride
+      ? roundMoney(options.driverOverride as number)
+      : lhrCentral
+        ? heathrowCentralVClassPay
+        : roundMoney(minutes * meter.perMinute + miles * meter.perMile)
+
+    const extraCosts = isValidAmount(options.extraCosts) ? roundMoney(options.extraCosts) : 0
+    const floorValue = isValidAmount(options.asapFloor) ? options.asapFloor : asapFloor
+
+    const withMinimum = roundMoney(driver + extraCosts + lunrMinimum)
+    const floored = options.asap && floorValue > 0 ? Math.max(withMinimum, floorValue) : withMinimum
     const oneWay = roundMoney(floored + (options.earlyArrival ? earlyArrivalFee : 0))
-    const amount = options.returning ? oneWay * 2 : oneWay
+    const amount = options.returning ? roundMoney(oneWay * 2) : oneWay
+
+    const driverText = hasOverride
+      ? `Driver override ${formatPrice(driver)}`
+      : lhrCentral
+        ? `Heathrow to central London. V-Class driver amount ${formatPrice(driver)}`
+        : `${minutes} min × ${formatPrice(meter.perMinute)} + ${miles} mi × ${formatPrice(meter.perMile)} = ${formatPrice(driver)}`
+
     const extras = [
-      options.asap && floored > withMinimum ? `ASAP fare raised to ${formatPrice(asapFloor)}` : '',
+      extraCosts > 0 ? `plus ${formatPrice(extraCosts)} costs` : '',
+      options.asap && floorValue > 0 && floored > withMinimum ? `ASAP fare raised to ${formatPrice(floorValue)}` : '',
       options.earlyArrival ? `plus ${formatPrice(earlyArrivalFee)} early arrival` : '',
       options.returning ? 'including the return' : '',
     ].filter(Boolean)
+
     return {
       amount,
       kind: 'dynamic' as const,
-      summary: `${lhrCentral ? `Heathrow to central London. V-Class driver amount ${formatPrice(driver)}` : `${minutes} min × ${formatPrice(meter.perMinute)} + ${miles} mi × ${formatPrice(meter.perMile)} = ${formatPrice(driver)}`}, plus ${formatPrice(lunrMinimum)}${extras.length ? `, ${extras.join(', ')}` : ''}`,
+      summary: `${driverText}, plus ${formatPrice(lunrMinimum)}${extras.length ? `, ${extras.join(', ')}` : ''}`,
     }
   }
 
