@@ -7,7 +7,6 @@ import {
   asapFloor,
   earlyArrivalFee,
   fixedRoutes,
-  lunrMinimum,
   heathrowRoutes,
   formatPrice,
   hourlyTerms,
@@ -409,8 +408,8 @@ function Book() {
                       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-primary">
                         {tripType === 'hourly' ? 'Hourly fare' : 'Fare'}
                       </p>
-                      {tripType !== 'hourly' && (
-                        <p className="mt-2 text-sm text-white/75">Worked out from the minutes and miles, plus {formatPrice(lunrMinimum)}.</p>
+                      {tripType === 'one-way' && (
+                        <p className="mt-2 text-sm text-white/75">Worked out from the minutes and miles, plus the service provider fee.</p>
                       )}
                       {tripType !== 'hourly' && routeState === 'loading' && <p className="mt-2 text-sm text-white/70">Checking the route…</p>}
                       {tripType !== 'hourly' && routeState === 'error' && <p className="mt-2 text-sm text-white/70">{routeError}</p>}
@@ -433,12 +432,7 @@ function Book() {
                           const quote = journeyPrice({ ...quoteOptions, vehicleId: vehicle.id }, catalog)
                           return (
                             <li key={vehicle.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                              <span>
-                                <span className="block">{vehicleTitle(vehicle)}</span>
-                                <span className="block text-[11px] uppercase tracking-[0.14em] text-white/45">
-                                  {quote?.kind === 'dynamic' ? 'Dynamic' : quote?.kind === 'hourly' ? 'Hourly' : 'Fixed'}
-                                </span>
-                              </span>
+                              <span>{vehicleTitle(vehicle)}</span>
                               <span className="font-semibold text-brand-primary">
                                 {quote?.amount != null ? formatPrice(quote.amount) : 'Quote'}
                               </span>
@@ -487,7 +481,7 @@ function Book() {
                           <span className="min-w-0 flex-1">
                             <span className="block font-semibold">{vehicleTitle(vehicle)}</span>
                             <span className="block text-xs text-white/50">
-                              {vehicle.seats} · {quote?.kind === 'dynamic' && meterRates[vehicle.id] ? `${formatPrice(meterRates[vehicle.id]!.perMinute)}/min · ${formatPrice(meterRates[vehicle.id]!.perMile)}/mi + ${formatPrice(lunrMinimum)}` : quote?.kind === 'fixed' ? 'Fixed fare' : vehicle.hourly > 0 ? `${formatPrice(vehicle.hourly)}/hour` : 'Fare on enquiry'}
+                              {vehicle.seats}{quote?.kind === 'dynamic' && meterRates[vehicle.id] ? ` · ${formatPrice(meterRates[vehicle.id]!.perMinute)}/min · ${formatPrice(meterRates[vehicle.id]!.perMile)}/mi + service provider fee` : vehicle.hourly > 0 && tripType === 'hourly' ? ` · ${formatPrice(vehicle.hourly)}/hour` : ''}
                             </span>
                           </span>
                           <span className="shrink-0 font-serif text-xl text-brand-primary sm:text-2xl">{quote?.amount != null ? formatPrice(quote.amount) : 'Quote'}</span>
@@ -535,7 +529,7 @@ function Book() {
 
         <aside className="min-w-0 rounded-2xl border border-white/20 bg-black/35 p-5 text-white backdrop-blur-md sm:p-6">
           <h2 className="font-serif text-3xl">Price list</h2>
-          <p className="mt-2 text-sm leading-relaxed text-white/60">Each journey is priced from the time and distance, then {formatPrice(lunrMinimum)} is added.</p>
+          <p className="mt-2 text-sm leading-relaxed text-white/60">Each journey is priced from the time and distance, then a service provider fee is added. The fare is rounded down to the nearest pound.</p>
           <ul className="mt-4 divide-y divide-white/10">
             {vehicles.map((vehicle) => {
               const rate = meterRates[vehicle.id]
@@ -548,7 +542,7 @@ function Book() {
             })}
           </ul>
           <p className="mt-3 text-xs leading-relaxed text-white/45">
-            Heathrow to central London uses a {formatPrice(heathrowCentralVClassPay)} V-Class driver amount, then {formatPrice(lunrMinimum)}. The ASAP minimum is {formatPrice(asapFloor)}. Early arrival adds {formatPrice(earlyArrivalFee)}.
+            Heathrow to central London uses a {formatPrice(heathrowCentralVClassPay)} V-Class driver amount, then a service provider fee. The ASAP minimum is {formatPrice(asapFloor)}. Early arrival adds {formatPrice(earlyArrivalFee)}.
           </p>
 
           <h3 className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">Popular routes</h3>

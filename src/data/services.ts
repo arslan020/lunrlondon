@@ -143,7 +143,7 @@ export const services: ServiceData[] = [
         paragraphs: [
           'Whether travelling across London, between cities or to a destination further afield, our one-way transfer service is designed to make every journey effortless.',
           'We place emphasis on preparation, punctuality and a smooth, comfortable experience from collection to arrival. No unnecessary complications. No compromise in standards. Just a professional chauffeur service focused on getting you where you need to be.',
-          'Airport pickups, airport drop-offs and popular locations use a fixed fare. A journey between any other two addresses uses a dynamic fare from the minutes and miles.',
+          'Airport pickups, airport drop-offs and popular locations use a fixed fare. A journey between any other two addresses is priced from the minutes and miles, plus a service provider fee.',
         ],
       },
       {
@@ -189,8 +189,8 @@ export const services: ServiceData[] = [
         image: '/images/s-class-palace.jpg',
         imageFirst: true,
         paragraphs: [
-          'A journey is priced from the minutes and miles, plus £50, and confirmed before you travel. A Heathrow journey to central London uses a £100 driver amount for the V-Class, then adds £50.',
-          'Add a return when you need the same car to collect you later. A return doubles the fare. The dynamic rates are:',
+          'A journey is priced from the minutes and miles, plus a service provider fee, and confirmed before you travel. A Heathrow journey to central London uses a £100 driver amount for the V-Class, then adds a service provider fee. The fare is rounded down to the nearest pound.',
+          'Add a return when you need the same car to collect you later. A return doubles the fare. The rates are:',
         ],
         bullets: [
           'Mercedes-Benz E-Class, £1 per minute plus £1.60 per mile',
