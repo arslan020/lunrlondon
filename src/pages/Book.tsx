@@ -3,11 +3,11 @@ import AddressField from '../components/AddressField'
 import TermsNote from '../components/TermsNote'
 import { useContent } from '../content/ContentProvider'
 import {
-  airportDropoffFee,
   asapFloor,
   earlyArrivalFee,
   fixedRoutes,
   heathrowRoutes,
+  fixedFareFeeNote,
   formatPrice,
   hourlyTerms,
   includedMilesPerHour,
@@ -441,6 +441,9 @@ function Book() {
                         })}
                       </ul>
                       <p className="mt-2 text-xs text-white/45">The team confirms the fare before you travel.</p>
+                      {tripType !== 'hourly' && (
+                        <p className="mt-2 text-xs leading-relaxed text-white/45">{fixedFareFeeNote}</p>
+                      )}
                       {tripType === 'hourly' && (
                         <div className="mt-3">
                           <TermsNote>{hourlyTerms(minimumHours)}</TermsNote>
@@ -491,6 +494,9 @@ function Book() {
                   </div>
 
                   {selectedQuote && <p className="text-sm text-white/70">{selectedQuote.summary}</p>}
+                  {tripType !== 'hourly' && (
+                    <p className="text-xs leading-relaxed text-white/45">{fixedFareFeeNote}</p>
+                  )}
 
                   <div className="grid min-w-0 gap-4 sm:grid-cols-2">
                     <label className="block text-sm font-medium">
@@ -559,6 +565,7 @@ function Book() {
                     </div>
                   ))}
                 </dl>
+                <p className="mt-2 text-xs leading-relaxed text-white/45">{fixedFareFeeNote}</p>
               </li>
             ))}
           </ul>
@@ -577,6 +584,7 @@ function Book() {
                     </div>
                   ))}
                 </dl>
+                <p className="mt-2 text-xs leading-relaxed text-white/45">{fixedFareFeeNote}</p>
               </li>
             ))}
           </ul>
@@ -593,24 +601,25 @@ function Book() {
           <p className="mt-2 text-xs leading-relaxed text-white/45">{hourlyTerms(minimumHours)}</p>
 
           <h3 className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">Airports</h3>
-          <p className="mt-2 text-xs leading-relaxed text-white/45">Pickup, then drop-off. A return is both fares together.</p>
+          <p className="mt-2 text-xs leading-relaxed text-white/45">Fixed fares. A return is double.</p>
           <ul className="mt-2 divide-y divide-white/10">
             {airports.map((airport) => (
               <li key={airport.id} className="py-3">
                 <p className="text-sm font-medium">{airport.name}</p>
                 <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                   {vehicles.map((vehicle) => {
-                    const pickupFare = airport.prices[vehicle.id]
+                    const fare = airport.prices[vehicle.id]
                     return (
                       <div key={vehicle.id} className="flex items-baseline justify-between gap-2">
                         <dt className="text-white/50">{vehicle.shortName}</dt>
                         <dd className="text-right font-medium text-brand-primary">
-                          {pickupFare == null ? '—' : `${formatPrice(pickupFare)} · ${formatPrice(pickupFare + airportDropoffFee)}`}
+                          {fareCell(fare)}
                         </dd>
                       </div>
                     )
                   })}
                 </dl>
+                <p className="mt-2 text-xs leading-relaxed text-white/45">{fixedFareFeeNote}</p>
               </li>
             ))}
           </ul>

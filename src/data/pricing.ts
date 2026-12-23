@@ -60,19 +60,19 @@ export const vehicles: Vehicle[] = [
 ]
 
 export const airports: AirportFare[] = [
-  { id: 'lcy', name: 'London City', prices: { 'e-class': 65, 'v-class': 90, 'range-rover': 130 } },
-  { id: 'lhr', name: 'Heathrow', prices: { 'e-class': 120, '5-series': 120, 'v-class': 150, 'range-rover': 168, 's-class': 155 } },
-  { id: 'lgw', name: 'Gatwick', prices: { 'e-class': 130, 'v-class': 180, 'range-rover': 260, 's-class': 250 } },
-  { id: 'ltn', name: 'Luton', prices: { 'e-class': 125, 'v-class': 175, 'range-rover': 250, 's-class': 250 } },
-  { id: 'stn', name: 'Stansted', prices: { 'e-class': 145, 'v-class': 205, 'range-rover': 290, 's-class': 260 } },
-  { id: 'fab', name: 'Farnborough', prices: { 'e-class': 140, 'v-class': 195, 'range-rover': 280 } },
+  { id: 'lcy', name: 'London City', prices: { 'e-class': 110, '5-series': 110, 's-class': 150, 'v-class': 150, 'range-rover': 195 } },
+  { id: 'lhr', name: 'Heathrow', prices: { 'e-class': 100, '5-series': 100, 's-class': 160, 'v-class': 160, 'range-rover': 200 } },
+  { id: 'lgw', name: 'Gatwick', prices: { 'e-class': 175, '5-series': 175, 's-class': 260, 'v-class': 260, 'range-rover': 320 } },
+  { id: 'ltn', name: 'Luton', prices: { 'e-class': 160, '5-series': 160, 's-class': 230, 'v-class': 230, 'range-rover': 310 } },
+  { id: 'stn', name: 'Stansted', prices: { 'e-class': 190, '5-series': 190, 's-class': 260, 'v-class': 260, 'range-rover': 340 } },
+  { id: 'fab', name: 'Farnborough', prices: { 'e-class': 150, '5-series': 150, 's-class': 220, 'v-class': 200, 'range-rover': 300 } },
 ]
 
 export const minimumHours = 4
 
 export const includedMilesPerHour = 10
 
-export const airportDropoffFee = 7
+export const fixedFareFeeNote = '** Drop Off/Pick Up fees apply'
 
 export type AirportLeg = 'pickup' | 'dropoff'
 
@@ -170,7 +170,7 @@ export const hourlyTerms = (hours = minimumHours) =>
 
 export const oneWayTerms = `The fare is the minutes multiplied by the per-minute rate, plus the miles multiplied by the per-mile rate, plus a service provider fee. A Heathrow journey to central London uses a ${formatPrice(heathrowCentralVClassPay)} driver amount for the V-Class, then adds a service provider fee. An ASAP booking has a minimum fare, ${formatPrice(asapFloor)} by default. Early arrival adds ${formatPrice(earlyArrivalFee)}. The fare is rounded down to the nearest pound.`
 
-export const airportTerms = `Pickup fare is shown above. Drop-off to the airport is ${formatPrice(airportDropoffFee)} more. A return is the pickup fare plus the drop-off fare.`
+export const airportTerms = `These are the fixed fares. A return is double. ${fixedFareFeeNote}`
 
 export interface FixedRoute {
   id: string
@@ -184,43 +184,61 @@ export const fixedRoutes: FixedRoute[] = [
     id: 'raf-northolt',
     name: 'RAF Northolt',
     match: ['raf northolt', 'northolt'],
-    prices: { 's-class': 230, 'range-rover': 300 },
+    prices: { 'e-class': 95, '5-series': 95, 's-class': 150, 'v-class': 150, 'range-rover': 190 },
   },
   {
     id: 'estelle-manor',
     name: 'Estelle Manor',
     match: ['estelle manor', 'estelle'],
-    prices: { 'e-class': 220, '5-series': 220, 'v-class': 305, 's-class': 330, 'range-rover': 360 },
+    prices: { 'e-class': 220, '5-series': 220, 's-class': 350, 'v-class': 330, 'range-rover': 420 },
   },
   {
     id: 'soho-farmhouse',
     name: 'Soho Farmhouse',
     match: ['soho farmhouse', 'soho farm'],
-    prices: { 'e-class': 240, '5-series': 240, 'v-class': 335, 's-class': 360, 'range-rover': 400 },
+    prices: { 'e-class': 250, '5-series': 250, 's-class': 360, 'v-class': 340, 'range-rover': 440 },
   },
   {
     id: 'biggin-hill',
     name: 'Biggin Hill',
     match: ['biggin hill', 'biggin'],
-    prices: { 'e-class': 150, '5-series': 150, 'v-class': 215, 's-class': 230, 'range-rover': 300 },
+    prices: { 'e-class': 150, '5-series': 150, 's-class': 225, 'v-class': 215, 'range-rover': 300 },
   },
   {
     id: 'bicester-village',
     name: 'Bicester Village',
     match: ['bicester village', 'bicester'],
-    prices: { 'e-class': 250, '5-series': 250, 'v-class': 360, 's-class': 385, 'range-rover': 470 },
+    prices: { 'e-class': 220, '5-series': 220, 's-class': 340, 'v-class': 340, 'range-rover': 450 },
   },
   {
     id: 'ascot',
-    name: 'Ascot',
-    match: ['ascot'],
-    prices: { 'v-class': 260, 'range-rover': 345 },
+    name: 'Royal Ascot',
+    match: ['royal ascot', 'ascot'],
+    prices: { 'e-class': 180, '5-series': 180, 's-class': 260, 'v-class': 260, 'range-rover': 330 },
   },
   {
     id: 'brighton-beach-house',
     name: 'Brighton Beach House',
     match: ['brighton beach house', 'brighton beach'],
-    prices: { 'v-class': 335, 'range-rover': 465 },
+    prices: { 'e-class': 220, '5-series': 220, 's-class': 350, 'v-class': 350, 'range-rover': 450 },
+  },
+  {
+    id: 'manchester',
+    name: 'Manchester',
+    match: ['manchester'],
+    prices: { 'e-class': 600, '5-series': 600, 's-class': 750, 'v-class': 750, 'range-rover': 950 },
+  },
+  {
+    id: 'liverpool',
+    name: 'Liverpool',
+    match: ['liverpool'],
+    prices: { 'e-class': 600, '5-series': 600, 's-class': 750, 'v-class': 750, 'range-rover': 950 },
+  },
+  {
+    id: 'birmingham',
+    name: 'Birmingham',
+    match: ['birmingham'],
+    prices: { 'e-class': 350, '5-series': 350, 's-class': 500, 'v-class': 500, 'range-rover': 650 },
   },
 ]
 
@@ -229,13 +247,13 @@ export const heathrowRoutes: FixedRoute[] = [
     id: 'lhr-estelle-manor',
     name: 'Estelle Manor',
     match: ['estelle manor', 'estelle'],
-    prices: { 'e-class': 175, 'v-class': 255, 'range-rover': 350, 's-class': 275 },
+    prices: { 'e-class': 175, '5-series': 175, 'v-class': 255, 'range-rover': 350, 's-class': 275 },
   },
   {
     id: 'lhr-soho-farmhouse',
     name: 'Soho Farmhouse',
     match: ['soho farmhouse', 'soho farm'],
-    prices: { 'e-class': 175, 'v-class': 255, 'range-rover': 350, 's-class': 275 },
+    prices: { 'e-class': 175, '5-series': 175, 'v-class': 255, 'range-rover': 350, 's-class': 275 },
   },
 ]
 
@@ -395,16 +413,15 @@ export function journeyPrice(options: {
   if (airport && !farOutsideLondon) {
     const fare = airport.prices[options.vehicleId]
     if (fare != null) {
-      const dropoffFare = fare + airportDropoffFee
-      const amount = options.returning ? fare * 2 + airportDropoffFee : airportDropoff ? dropoffFare : fare
+      const amount = options.returning ? fare * 2 : fare
       return {
         amount,
         kind: 'fixed' as const,
         summary: options.returning
-          ? `Fixed fare. ${airport.name} return: pickup ${formatPrice(fare)} and drop-off ${formatPrice(dropoffFare)}`
+          ? `Fixed fare. ${airport.name} return, including the return journey. ${fixedFareFeeNote}`
           : airportDropoff
-            ? `Fixed fare. ${airport.name} drop-off: pickup fare ${formatPrice(fare)} plus ${formatPrice(airportDropoffFee)}`
-            : `Fixed fare. ${airport.name} pickup`,
+            ? `Fixed fare. ${airport.name} drop-off. ${fixedFareFeeNote}`
+            : `Fixed fare. ${airport.name} pickup. ${fixedFareFeeNote}`,
       }
     }
     return {
