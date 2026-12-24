@@ -7,8 +7,10 @@ import {
   earlyArrivalFee,
   fixedRoutes,
   heathrowRoutes,
+  airportChargesPickupDropoffFees,
   fixedFareFeeNote,
   formatPrice,
+  journeyChargesPickupDropoffFees,
   hourlyTerms,
   includedMilesPerHour,
   heathrowCentralVClassPay,
@@ -55,6 +57,7 @@ function Book() {
   const [returning, setReturning] = useState(false)
   const [asap, setAsap] = useState(false)
   const [earlyArrival, setEarlyArrival] = useState(false)
+  const [closeProtection, setCloseProtection] = useState(false)
   const [vehicleId, setVehicleId] = useState<VehicleId>('v-class')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -201,12 +204,14 @@ function Book() {
         hours: tripType === 'hourly' ? String(hours) : '',
         returning: returning ? 'Yes' : 'No',
         returnAddress: returning ? returnAddress : '',
+        closeProtection: closeProtection ? 'Yes' : 'No',
         vehicle: vehicle ? vehicleTitle(vehicle) : '',
         quote: selectedQuote?.amount != null ? formatPrice(selectedQuote.amount) : '',
         summary: [
           route && tripType !== 'hourly' ? `${route.miles} miles, about ${route.minutes} minutes${tripType === 'one-way' && !meterRates[vehicleId] ? `, charged as ${route.billedHours} hours` : ''}` : '',
           asap && tripType !== 'hourly' ? 'ASAP booking' : '',
           earlyArrival && tripType !== 'hourly' ? 'Early arrival requested' : '',
+          closeProtection ? 'Close protection requested. POA, price on request' : '',
           selectedQuote?.summary ?? '',
         ]
           .filter(Boolean)
@@ -358,7 +363,7 @@ function Book() {
                     </label>
                   )}
 
-                  <div className={`grid gap-2 ${tripType === 'hourly' ? 'grid-cols-1' : 'sm:grid-cols-3'}`}>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {tripType !== 'hourly' && (
                       <>
                         <button
@@ -387,7 +392,18 @@ function Book() {
                       <span className="block text-sm font-semibold">Return</span>
                       <span className="mt-0.5 block text-xs font-normal opacity-80">{returning ? 'Added' : 'Same journey back'}</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setCloseProtection((value) => !value)}
+                      className={`rounded-xl border px-3 py-2.5 text-left ${closeProtection ? 'border-brand-primary bg-brand-primary/10 text-brand-primary' : 'border-white/15 text-white/75'}`}
+                    >
+                      <span className="block text-sm font-semibold">Close protection</span>
+                      <span className="mt-0.5 block text-xs font-normal opacity-80">{closeProtection ? 'Added · POA' : 'POA · Price on request'}</span>
+                    </button>
                   </div>
+                  {closeProtection && (
+                    <p className="text-xs leading-relaxed text-white/45">Close protection officer. POA, price on request. The fare is confirmed for the journey.</p>
+                  )}
 
                   {returning && (
                     <AddressField
@@ -441,7 +457,7 @@ function Book() {
                         })}
                       </ul>
                       <p className="mt-2 text-xs text-white/45">The team confirms the fare before you travel.</p>
-                      {tripType !== 'hourly' && (
+                      {journeyChargesPickupDropoffFees({ tripType, airportId, pickup: quotePickup, dropoff: quoteDropoff }) && (
                         <p className="mt-2 text-xs leading-relaxed text-white/45">{fixedFareFeeNote}</p>
                       )}
                       {tripType === 'hourly' && (
@@ -494,7 +510,7 @@ function Book() {
                   </div>
 
                   {selectedQuote && <p className="text-sm text-white/70">{selectedQuote.summary}</p>}
-                  {tripType !== 'hourly' && (
+                  {journeyChargesPickupDropoffFees({ tripType, airportId, pickup: quotePickup, dropoff: quoteDropoff }) && (
                     <p className="text-xs leading-relaxed text-white/45">{fixedFareFeeNote}</p>
                   )}
 
@@ -565,7 +581,6 @@ function Book() {
                     </div>
                   ))}
                 </dl>
-                <p className="mt-2 text-xs leading-relaxed text-white/45">{fixedFareFeeNote}</p>
               </li>
             ))}
           </ul>
@@ -619,7 +634,9 @@ function Book() {
                     )
                   })}
                 </dl>
-                <p className="mt-2 text-xs leading-relaxed text-white/45">{fixedFareFeeNote}</p>
+                {airportChargesPickupDropoffFees(airport.id) && (
+                  <p className="mt-2 text-xs leading-relaxed text-white/45">{fixedFareFeeNote}</p>
+                )}
               </li>
             ))}
           </ul>

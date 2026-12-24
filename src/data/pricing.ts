@@ -74,6 +74,26 @@ export const includedMilesPerHour = 10
 
 export const fixedFareFeeNote = '** Drop Off/Pick Up fees apply'
 
+export const pickupDropoffFeeAirportIds = ['lhr', 'lgw', 'stn', 'ltn'] as const
+
+export function airportChargesPickupDropoffFees(airportId: string) {
+  return (pickupDropoffFeeAirportIds as readonly string[]).includes(airportId)
+}
+
+export function journeyChargesPickupDropoffFees(options: {
+  tripType: TripType
+  airportId: string
+  pickup: string
+  dropoff: string
+}) {
+  if (options.tripType === 'hourly') return false
+  if (options.tripType === 'airport') return airportChargesPickupDropoffFees(options.airportId)
+  const airport = matchAirport(`${options.pickup} ${options.dropoff}`)
+  if (airport) return airportChargesPickupDropoffFees(airport.id)
+  const text = `${options.pickup} ${options.dropoff}`.toLowerCase()
+  return mentionsHeathrow(text) || text.includes('gatwick') || text.includes('stansted') || text.includes('luton')
+}
+
 export type AirportLeg = 'pickup' | 'dropoff'
 
 export const meterRates: Partial<Record<VehicleId, { perMinute: number; perMile: number }>> = {
@@ -170,7 +190,7 @@ export const hourlyTerms = (hours = minimumHours) =>
 
 export const oneWayTerms = `The fare is the minutes multiplied by the per-minute rate, plus the miles multiplied by the per-mile rate, plus a service provider fee. A Heathrow journey to central London uses a ${formatPrice(heathrowCentralVClassPay)} driver amount for the V-Class, then adds a service provider fee. An ASAP booking has a minimum fare, ${formatPrice(asapFloor)} by default. Early arrival adds ${formatPrice(earlyArrivalFee)}. The fare is rounded down to the nearest pound.`
 
-export const airportTerms = `These are the fixed fares. A return is double. ${fixedFareFeeNote}`
+export const airportTerms = `These are the fixed fares. A return is double. Drop-off and pick-up fees apply to Heathrow, Gatwick, Stansted and Luton.`
 
 export interface FixedRoute {
   id: string
@@ -371,8 +391,8 @@ export function journeyPrice(options: {
       amount,
       kind: 'fixed' as const,
       summary: options.returning
-        ? `Fixed fare. ${heathrowRoute.name} from Heathrow, including the return`
-        : `Fixed fare. ${heathrowRoute.name} from Heathrow`,
+        ? `Fixed fare. ${heathrowRoute.name} from Heathrow, including the return. ${fixedFareFeeNote}`
+        : `Fixed fare. ${heathrowRoute.name} from Heathrow. ${fixedFareFeeNote}`,
     }
   }
 
@@ -414,14 +434,15 @@ export function journeyPrice(options: {
     const fare = airport.prices[options.vehicleId]
     if (fare != null) {
       const amount = options.returning ? fare * 2 : fare
+      const feeNote = airportChargesPickupDropoffFees(airport.id) ? ` ${fixedFareFeeNote}` : ''
       return {
         amount,
         kind: 'fixed' as const,
         summary: options.returning
-          ? `Fixed fare. ${airport.name} return, including the return journey. ${fixedFareFeeNote}`
+          ? `Fixed fare. ${airport.name} return, including the return journey.${feeNote}`
           : airportDropoff
-            ? `Fixed fare. ${airport.name} drop-off. ${fixedFareFeeNote}`
-            : `Fixed fare. ${airport.name} pickup. ${fixedFareFeeNote}`,
+            ? `Fixed fare. ${airport.name} drop-off.${feeNote}`
+            : `Fixed fare. ${airport.name} pickup.${feeNote}`,
       }
     }
     return {

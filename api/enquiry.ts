@@ -183,6 +183,7 @@ function enquiryMessage(input: Record<string, string>): BuiltEnquiry {
       { label: 'Hours', value: field(input.hours, 10) },
       { label: 'Return', value: field(input.returning, 10) },
       { label: 'Return address', value: field(input.returnAddress, 300) },
+      { label: 'Close protection', value: field(input.closeProtection, 10) },
       { label: 'Vehicle', value: vehicle },
       { label: 'Quote note', value: summary },
     ]
